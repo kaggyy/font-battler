@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Font Battler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 永 の1文字だけサブセット読み込み（text=永）で全書体を軽量ロード -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP&family=Noto+Serif+JP&family=M+PLUS+1&family=M+PLUS+2&family=M+PLUS+1p&family=M+PLUS+Rounded+1c&family=M+PLUS+1+Code&family=Kosugi&family=Kosugi+Maru&family=Sawarabi+Gothic&family=Sawarabi+Mincho&family=Shippori+Mincho&family=Shippori+Mincho+B1&family=Shippori+Antique&family=Shippori+Antique+B1&family=Zen+Kaku+Gothic+New&family=Zen+Kaku+Gothic+Antique&family=Zen+Maru+Gothic&family=Zen+Old+Mincho&family=Zen+Antique&display=swap&text=%E6%B0%B8" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Antique+Soft&family=Zen+Kurenaido&family=Kiwi+Maru&family=Hina+Mincho&family=Klee+One&family=Kaisei+Decol&family=Kaisei+Opti&family=Kaisei+Tokumin&family=Kaisei+HarunoUmi&family=Yomogi&family=Hachi+Maru+Pop&family=Potta+One&family=Train+One&family=DotGothic16&family=Reggae+One&family=RocknRoll+One&family=Stick&family=Yusei+Magic&family=Dela+Gothic+One&family=Yuji+Syuku&display=swap&text=%E6%B0%B8" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Yuji+Mai&family=Murecho&family=Mochiy+Pop+One&family=Mochiy+Pop+P+One&family=BIZ+UDGothic&family=BIZ+UDPGothic&family=BIZ+UDMincho&family=BIZ+UDPMincho&family=IBM+Plex+Sans+JP&family=Rampart+One&family=New+Tegomin&family=Palette+Mosaic&family=Rock+3D&family=Monomaniac+One&family=Slackside+One&family=Tsukimi+Rounded&family=Cherry+Bomb+One&family=Darumadrop+One&display=swap&text=%E6%B0%B8" rel="stylesheet">
+<!-- UI用フォントは通常読み込み -->
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2ede2;
+  --ink:#2b2722;
+  --ink-soft:#6e675c;
+  --beni:#b3201f;
+  --beni-deep:#8e1717;
+  --card:#fbf8f0;
+  --line:#d9d2c2;
+  --gold:#c8a44a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Shippori Mincho B1', serif;
+  color:var(--ink);
+  background:var(--paper);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* ---- washi paper ground ---- */
+.ground{position:fixed;inset:0;z-index:0;pointer-events:none}
+.ground svg.grain{position:absolute;inset:0;width:100%;height:100%;opacity:.5;mix-blend-mode:multiply}
+.watermark{
+  position:absolute;right:-6vmin;bottom:-12vmin;
+  font-size:88vmin;line-height:1;color:#000;opacity:.035;
+  font-weight:800;user-select:none;
+}
+.watermark.second{left:-18vmin;top:-22vmin;right:auto;bottom:auto;font-size:70vmin;opacity:.025;transform:rotate(8deg)}
+.enso{
+  position:absolute;left:50%;top:50%;width:120vmin;height:120vmin;
+  transform:translate(-50%,-50%);
+  border:1.4vmin solid #000;border-radius:50%;opacity:.04;
+}
+
+/* ---- screens ---- */
+.screen{
+  position:fixed;inset:0;z-index:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:24px 24px calc(24px + env(safe-area-inset-bottom));
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .4s ease, transform .4s ease, visibility .4s;
+}
+.screen::before,.screen::after{content:"";flex:1 0 12px}
+.screen > *{flex-shrink:0;max-width:100%}
+.screen.active{opacity:1;visibility:visible;transform:none}
+
+.eyebrow{letter-spacing:.42em;font-size:11px;color:var(--beni);text-transform:uppercase;margin-bottom:14px}
+.btn{
+  font-family:'Shippori Mincho B1',serif;
+  background:var(--beni);color:#fdf9ef;border:none;cursor:pointer;
+  font-size:17px;letter-spacing:.5em;text-indent:.5em;
+  padding:14px 52px;
+  box-shadow:0 3px 0 var(--beni-deep), 0 10px 24px rgba(142,23,23,.25);
+  transition:transform .15s ease, box-shadow .15s ease, filter .15s;
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn:active{transform:translateY(1px);box-shadow:0 2px 0 var(--beni-deep)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.ghost{
+  background:transparent;color:var(--beni);
+  box-shadow:inset 0 0 0 1.5px var(--beni);
+  font-size:14px;padding:11px 36px;
+}
+
+/* ---- title ---- */
+.title-mark{
+  font-size:120px;line-height:1;font-weight:800;color:var(--ink);
+  position:relative;margin-bottom:6px;
+  animation:brush-in 1s cubic-bezier(.2,.8,.2,1) both;
+}
+.title-mark .ten{
+  position:absolute;top:14px;right:-6px;width:26px;height:26px;
+  background:var(--beni);border-radius:50% 46% 52% 48%;
+  transform:rotate(18deg);
+  animation:drop-in .45s .6s cubic-bezier(.3,1.6,.4,1) both;
+}
+@keyframes brush-in{from{opacity:0;letter-spacing:.4em;filter:blur(6px)}to{opacity:1;letter-spacing:0;filter:none}}
+@keyframes drop-in{from{opacity:0;transform:rotate(18deg) scale(0)}to{opacity:1;transform:rotate(18deg) scale(1)}}
+.title-name{font-size:clamp(30px,6vw,46px);letter-spacing:.28em;font-weight:600;margin:4px 0 10px}
+.title-copy{color:var(--ink-soft);letter-spacing:.2em;font-size:14px;margin-bottom:40px;line-height:2;text-align:center}
+.title-rule{width:46px;height:1px;background:var(--beni);margin:0 auto 22px}
+.title-count{font-size:11px;letter-spacing:.3em;color:var(--ink-soft);margin-top:18px}
+
+/* ---- versus ---- */
+#scr-versus{padding-left:0;padding-right:0}
+.vs-stage{
+  display:flex;align-items:center;justify-content:center;
+  gap:clamp(14px,4vw,54px);padding:4px 16px 18px;flex-wrap:wrap;
+}
+.vs-stage .card{width:196px;cursor:default}
+.vs-stage .card .ei{height:108px;font-size:76px}
+.vs-stage .vs-mark{font-size:clamp(20px,3.4vw,30px)}
+.vstag{text-align:center;font-size:11px;letter-spacing:.3em;color:var(--ink-soft);margin-bottom:10px}
+.vstag b{color:var(--beni);font-weight:600}
+#vs-pick{width:100%;display:flex;flex-direction:column;align-items:center;flex:1;min-height:0}
+.vs-pick-label{
+  font-size:12px;letter-spacing:.18em;color:var(--ink-soft);
+  text-align:center;line-height:2;margin-bottom:12px;padding:0 16px;
+}
+.select-head{
+  text-align:center;padding:26px 16px 14px;width:100%;
+  position:relative;z-index:2;
+}
+.select-head h2{font-size:clamp(18px,3.4vw,25px);letter-spacing:.3em;font-weight:600}
+.select-head .eyebrow{margin-bottom:8px}
+.deck-scroll{
+  width:100%;padding:8px clamp(14px,4vw,48px) 24px;
+}
+.deck{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+  gap:14px;max-width:920px;margin:0 auto;
+}
+
+/* ---- font card ---- */
+.card{
+  background:var(--card);
+  border:1.5px solid var(--ink);
+  box-shadow:0 1px 0 rgba(0,0,0,.06), 0 10px 22px rgba(60,50,30,.12);
+  padding:10px;position:relative;cursor:pointer;
+  transition:transform .2s cubic-bezier(.2,.9,.3,1.2), box-shadow .2s;
+  text-align:left;font-family:'Shippori Mincho B1',serif;color:var(--ink);
+  width:100%;
+}
+button.card{appearance:none}
+.card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.deck .card:hover{transform:translateY(-7px) rotate(-.6deg);box-shadow:0 20px 36px rgba(60,50,30,.2);z-index:2}
+.card.used{
+  filter:grayscale(1);opacity:.45;cursor:not-allowed;
+  box-shadow:0 1px 0 rgba(0,0,0,.04);
+}
+.deck .card.used:hover{transform:none;box-shadow:0 1px 0 rgba(0,0,0,.04);z-index:auto}
+.card.used::before{
+  content:"使用済";position:absolute;left:50%;top:42%;z-index:3;
+  transform:translate(-50%,-50%) rotate(-12deg);
+  font-size:15px;letter-spacing:.3em;text-indent:.3em;color:var(--beni);
+  border:2px solid var(--beni);border-radius:50%;
+  width:74px;height:74px;display:flex;align-items:center;justify-content:center;
+  background:rgba(251,248,240,.55);
+}
+.card::after{content:"";position:absolute;inset:5px;border:1.5px solid var(--beni);pointer-events:none}
+.card .cat{
+  position:absolute;top:11px;right:11px;z-index:2;
+  font-size:9px;letter-spacing:.15em;color:var(--beni);
+  writing-mode:vertical-rl;border-right:1px solid var(--beni);padding-right:3px;
+}
+.card .ei{
+  height:96px;display:flex;align-items:center;justify-content:center;
+  font-size:70px;line-height:1;position:relative;z-index:1;
+}
+.card .fname{
+  font-size:10.5px;letter-spacing:.02em;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:5px 2px;margin:2px 5px 7px;text-align:center;position:relative;z-index:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.stats{padding:0 6px 4px;position:relative;z-index:1}
+.stat{display:grid;grid-template-columns:30px 1fr 27px;align-items:center;gap:6px;margin-bottom:4px}
+.stat .k{font-size:9px;letter-spacing:.12em;color:var(--beni);font-weight:600}
+.stat .bar{height:4px;background:#e7e0d0;position:relative;overflow:hidden}
+.stat .bar i{position:absolute;inset:0;right:auto;background:var(--beni)}
+.stat .v{font-size:10px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---- check ---- */
+.check-wrap{
+  display:flex;gap:clamp(20px,5vw,60px);align-items:center;justify-content:center;
+  flex-wrap:wrap;width:min(900px,100%);
+}
+.check-wrap .card{width:218px;cursor:default;transform:rotate(-1.5deg);animation:logIn .4s both}
+.check-wrap .card .ei{height:118px;font-size:84px}
+.analysis{
+  width:min(420px,100%);background:rgba(251,248,240,.9);
+  border:1px solid var(--line);border-top:3px solid var(--beni);
+  padding:22px 26px 18px;backdrop-filter:blur(2px);
+  animation:logIn .4s .1s both;
+}
+.analysis h3{
+  font-size:13px;letter-spacing:.34em;font-weight:600;color:var(--beni);
+  margin-bottom:4px;
+}
+.analysis .judging{
+  font-size:11px;letter-spacing:.2em;color:var(--ink-soft);margin-bottom:16px;
+}
+.arow{
+  display:grid;grid-template-columns:1fr auto;gap:4px 12px;
+  padding:10px 0;border-bottom:1px dashed var(--line);
+  opacity:0;animation:logIn .35s both;
+}
+.arow:last-of-type{border-bottom:none}
+.arow .item{font-size:12.5px;letter-spacing:.08em}
+.arow .map{
+  font-size:10px;letter-spacing:.2em;color:var(--ink-soft);text-align:right;
+  align-self:center;
+}
+.arow .map b{color:var(--beni);font-weight:600;font-size:11px}
+.arow .meter{
+  grid-column:1/-1;display:grid;grid-template-columns:1fr 34px 38px;
+  gap:10px;align-items:center;
+}
+.arow .meter .bar{height:6px;background:#e7e0d0;position:relative;overflow:hidden}
+.arow .meter .bar i{
+  position:absolute;inset:0;right:auto;width:0;background:var(--beni);
+  transition:width .7s cubic-bezier(.2,.8,.2,1);
+}
+.arow .meter .v{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.arow .meter .tier{
+  font-size:10px;letter-spacing:.1em;text-align:center;
+  border:1px solid var(--beni);color:var(--beni);padding:1px 0;
+}
+.arow .meter .tier.mid{border-color:var(--ink-soft);color:var(--ink-soft)}
+.arow .meter .tier.low{border-color:var(--line);color:var(--ink-soft);opacity:.7}
+.analysis .reading{
+  margin-top:14px;font-size:12px;line-height:1.9;color:var(--ink-soft);
+  letter-spacing:.04em;border-top:1px solid var(--line);padding-top:12px;
+}
+.check-actions{display:flex;gap:16px;margin-top:34px;flex-wrap:wrap;justify-content:center}
+
+/* ---- streak ---- */
+.streak{
+  display:flex;gap:10px;align-items:center;justify-content:center;margin-top:6px;
+}
+.streak .slabel{font-size:10px;letter-spacing:.3em;color:var(--ink-soft)}
+.streak .marks{display:flex;gap:7px}
+.streak .mark{
+  width:14px;height:14px;border-radius:50% 46% 52% 48%;
+  border:1.5px solid var(--beni);transform:rotate(12deg);
+  transition:background .3s;
+}
+.streak .mark.on{background:var(--beni);box-shadow:0 0 0 2px rgba(179,32,31,.15)}
+
+/* ---- game clear ---- */
+.clear-word{
+  font-size:clamp(46px,10vw,92px);font-weight:800;font-style:italic;
+  color:var(--beni);letter-spacing:.04em;line-height:1.1;
+  text-shadow:4px 4px 0 rgba(179,32,31,.12);
+  animation:stampIn .5s cubic-bezier(.3,1.4,.4,1) both;text-align:center;
+}
+.clear-kanji{
+  font-size:15px;letter-spacing:.6em;text-indent:.6em;color:var(--ink);
+  margin:10px 0 26px;animation:logIn .4s .3s both;
+}
+.clear-kanji b{color:var(--beni);font-weight:600}
+.laurel{
+  position:absolute;inset:-52px;z-index:0;opacity:.9;
+  animation:spin 18s linear infinite;
+}
+
+/* ---- battle ---- */
+.arena{
+  width:min(960px,100%);
+  display:flex;flex-direction:column;justify-content:center;gap:10px;position:relative;
+  padding:6px 0;
+}
+.river{position:absolute;inset:0;pointer-events:none;opacity:.5}
+.fighters{display:flex;align-items:center;justify-content:center;gap:clamp(16px,6vw,90px)}
+.fighter{position:relative;transition:filter .3s}
+.fighter .tag{text-align:center;font-size:11px;letter-spacing:.3em;color:var(--ink-soft);margin-bottom:10px}
+.fighter .tag b{color:var(--beni);font-weight:600}
+.fighter .card{cursor:default;width:208px}
+.fighter .card .ei{height:118px;font-size:84px}
+.fighter.down .card{filter:grayscale(.9);opacity:.55;transform:rotate(-3deg) translateY(8px)}
+.hpwrap{padding:0 8px 8px;position:relative;z-index:1}
+.hpwrap .hpline{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;color:var(--ink-soft);margin-bottom:4px}
+.hpbar{height:9px;background:#e7e0d0;border:1px solid var(--line);position:relative;overflow:hidden}
+.hpbar i{position:absolute;inset:0;right:auto;background:linear-gradient(90deg,var(--beni),#d9483f);transition:width .25s cubic-bezier(.2,.8,.2,1)}
+.hpbar.low i{background:linear-gradient(90deg,#8e1717,#b3201f);animation:pulse .6s infinite}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+.vs{
+  font-size:clamp(22px,4vw,34px);letter-spacing:.1em;font-weight:800;color:var(--beni);
+  font-style:italic;text-shadow:2px 2px 0 rgba(179,32,31,.15);flex-shrink:0;
+}
+.fighter.atk-r{animation:lungeR .3s cubic-bezier(.3,0,.2,1)}
+.fighter.atk-l{animation:lungeL .3s cubic-bezier(.3,0,.2,1)}
+@keyframes lungeR{30%{transform:translateX(-12px) rotate(-2deg)}60%{transform:translateX(44px) rotate(2deg)}}
+@keyframes lungeL{30%{transform:translateX(12px) rotate(2deg)}60%{transform:translateX(-44px) rotate(-2deg)}}
+.fighter.hit{animation:shake .3s}
+@keyframes shake{
+  20%{transform:translateX(9px) rotate(1.4deg)}
+  45%{transform:translateX(-8px) rotate(-1.2deg)}
+  70%{transform:translateX(4px)}
+}
+.slash{
+  position:absolute;left:50%;top:38%;width:130px;height:130px;
+  transform:translate(-50%,-50%);pointer-events:none;z-index:5;opacity:0;
+}
+.slash.show{animation:slash .28s ease-out}
+@keyframes slash{
+  0%{opacity:0;transform:translate(-50%,-50%) rotate(-24deg) scale(.4)}
+  20%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) rotate(-24deg) scale(1.25)}
+}
+.dmg{
+  position:absolute;left:50%;top:16%;z-index:6;
+  font-weight:800;font-size:34px;color:var(--beni);
+  text-shadow:2px 2px 0 var(--card);
+  transform:translateX(-50%);pointer-events:none;opacity:0;
+  font-variant-numeric:tabular-nums;
+}
+.dmg.show{animation:dmgpop .6s ease-out}
+.dmg.crit{color:var(--beni-deep);font-size:42px}
+.dmg.crit::after{content:"会心！";display:block;font-size:12px;letter-spacing:.3em;text-align:center}
+@keyframes dmgpop{
+  0%{opacity:0;transform:translateX(-50%) translateY(8px) scale(.6)}
+  20%{opacity:1;transform:translateX(-50%) translateY(-8px) scale(1.12)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-40px)}
+}
+.logbox{
+  width:min(620px,92%);margin:6px auto 0;
+  background:rgba(251,248,240,.85);border:1px solid var(--line);border-left:3px solid var(--beni);
+  padding:10px 18px;min-height:62px;
+  font-size:13px;line-height:1.9;letter-spacing:.05em;
+  backdrop-filter:blur(2px);
+}
+.logbox p{animation:logIn .2s ease both}
+.logbox p b{color:var(--beni);font-weight:600}
+@keyframes logIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.turnchip{
+  align-self:center;font-size:11px;letter-spacing:.34em;color:var(--ink-soft);
+  border:1px solid var(--line);padding:4px 16px;background:var(--card);
+}
+
+/* ---- result ---- */
+.result-word{
+  font-size:clamp(62px,13vw,120px);font-weight:800;font-style:italic;
+  letter-spacing:.04em;line-height:1;margin-bottom:4px;
+  animation:stampIn .5s cubic-bezier(.3,1.4,.4,1) both;
+}
+.result-word.win{color:var(--beni);text-shadow:4px 4px 0 rgba(179,32,31,.12)}
+.result-word.lose{color:var(--ink);opacity:.85;text-shadow:4px 4px 0 rgba(0,0,0,.08)}
+@keyframes stampIn{from{opacity:0;transform:scale(1.7) rotate(-5deg)}to{opacity:1;transform:none}}
+.result-sub{letter-spacing:.3em;color:var(--ink-soft);font-size:13px;margin-bottom:24px}
+.result-card-wrap{position:relative;animation:logIn .4s .15s both;width:218px}
+.result-card-wrap .burst{position:absolute;inset:-40px;z-index:0;opacity:0}
+.result-card-wrap.winning .burst{opacity:1;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result-card-wrap .card{position:relative;z-index:1;cursor:default;transform:rotate(-2deg)}
+.result-card-wrap .card .ei{height:118px;font-size:84px}
+.result-actions{display:flex;gap:16px;margin-top:30px;flex-wrap:wrap;justify-content:center}
+
+footer{
+  position:fixed;bottom:12px;left:0;right:0;text-align:center;z-index:1;
+  font-size:10px;letter-spacing:.3em;color:var(--ink-soft);opacity:.7;pointer-events:none;
+}
+#scr-versus.active ~ footer{display:none}
+
+@media (max-width:680px){
+  .screen{padding:16px 14px calc(20px + env(safe-area-inset-bottom))}
+  .fighters{gap:8px}
+  .vs{font-size:18px}
+  .fighter .card{width:min(150px, calc(50vw - 32px))}
+  .fighter .card .ei{height:84px;font-size:58px}
+  .hpwrap{padding:0 5px 7px}
+  .stats{padding:0 4px 4px}
+  .deck{grid-template-columns:repeat(2,1fr);gap:10px}
+  .card .ei{height:80px;font-size:56px}
+  .vs-stage .card{width:178px}
+  .check-wrap{gap:18px}
+  .analysis{padding:18px 18px 14px}
+  .check-actions{margin-top:24px}
+  .logbox{min-height:88px;font-size:12px;padding:10px 14px}
+  .dmg{font-size:28px}
+  .dmg.crit{font-size:34px}
+  .turnchip{margin-top:4px}
+  .result-actions{margin-top:24px}
+  .watermark{font-size:110vmin}
+  footer{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<div class="ground" aria-hidden="true">
+  <svg class="grain"><filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0.78  0 0 0 0 0.74  0 0 0 0 0.65  0 0 0 0.06 0"/></filter><rect width="100%" height="100%" filter="url(#paper)"/></svg>
+  <div class="enso"></div>
+  <div class="watermark">永</div>
+  <div class="watermark second">書</div>
+</div>
+
+<!-- ===== title ===== -->
+<section class="screen active" id="scr-title" aria-label="タイトル">
+  <div class="title-mark">永<span class="ten"></span></div>
+  <h1 class="title-name">Font Battler</h1>
+  <div class="title-rule"></div>
+  <p class="title-copy">君の知らないフォントの世界。<br>手札10枚からひとつの書体を選び、五連戦に挑め。</p>
+  <button class="btn" id="btn-start">START</button>
+  <p class="title-count" id="title-count"></p>
+</section>
+
+<!-- ===== versus（相手表示＋手札選択） ===== -->
+<section class="screen" id="scr-versus" aria-label="対戦準備">
+  <div class="select-head">
+    <h2 id="vs-heading">対戦相手が現れた</h2>
+  </div>
+  <div class="vs-stage">
+    <div class="vs-side" id="vs-you-side" hidden>
+      <p class="vstag"><b>YOU</b></p>
+      <div class="card-slot" id="vs-you-slot"></div>
+    </div>
+    <div class="vs vs-mark" id="vs-mark" hidden>VS</div>
+    <div class="vs-side">
+      <div class="card-slot" id="vs-cpu-slot"></div>
+    </div>
+  </div>
+  <div id="vs-pick">
+    <p class="vs-pick-label">手札 10 枚から、共に5連戦を戦い抜く書体をひとつ選べ。<br>一度選んだら、最後まで変更はできない。</p>
+    <div class="deck-scroll"><div class="deck" id="hand"></div></div>
+  </div>
+</section>
+
+<!-- ===== check ===== -->
+<section class="screen" id="scr-check" aria-label="ステータス確認">
+  <h2 style="font-size:clamp(18px,3.4vw,25px);letter-spacing:.3em;font-weight:600;margin-bottom:26px">ステータス判定</h2>
+  <div class="check-wrap">
+    <div class="card-slot" id="check-card"></div>
+    <div class="analysis">
+      <h3>字形解析</h3>
+      <p class="judging" id="check-judging">判定中…</p>
+      <div id="check-rows"></div>
+      <p class="reading" id="check-reading"></p>
+    </div>
+  </div>
+  <div class="check-actions">
+    <button class="btn" id="btn-fight">バトル開始</button>
+    <button class="btn ghost" id="btn-back-select">手札に戻る</button>
+  </div>
+</section>
+
+<!-- ===== battle ===== -->
+<section class="screen" id="scr-battle" aria-label="バトル">
+  <div class="arena">
+    <svg class="river" viewBox="0 0 960 600" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-20,210 C180,140 240,330 460,300 C680,270 700,120 980,190" fill="none" stroke="#b3201f" stroke-width="20" stroke-linecap="round" opacity=".10"/>
+      <path d="M-20,420 C220,470 420,360 620,430 C780,485 860,420 980,460" fill="none" stroke="#b3201f" stroke-width="10" stroke-linecap="round" opacity=".07"/>
+    </svg>
+    <div class="turnchip" id="turnchip">TURN 1</div>
+    <div class="fighters">
+      <div class="fighter" id="f-you">
+        <p class="tag"><b>YOU</b></p>
+        <div class="card-slot"></div>
+        <div class="slash" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8,72 Q50,40 92,18" stroke="#b3201f" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M22,88 Q55,60 88,40" stroke="#b3201f" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".6"/></svg></div>
+        <div class="dmg"></div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="fighter" id="f-cpu">
+        <p class="tag">CPU　<b id="cpu-name-tag"></b></p>
+        <div class="card-slot"></div>
+        <div class="slash" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8,72 Q50,40 92,18" stroke="#b3201f" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M22,88 Q55,60 88,40" stroke="#b3201f" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".6"/></svg></div>
+        <div class="dmg"></div>
+      </div>
+    </div>
+    <div class="logbox" id="log" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===== result ===== -->
+<section class="screen" id="scr-result" aria-label="結果">
+  <div class="result-word" id="result-word">WIN!</div>
+  <p class="result-sub" id="result-sub"></p>
+  <div class="streak" id="streak-result"></div>
+  <div style="height:18px"></div>
+  <div class="result-card-wrap" id="result-card-wrap">
+    <svg class="burst" viewBox="0 0 100 100" aria-hidden="true">
+      <g stroke="#c8a44a" stroke-width=".7" opacity=".55">
+        <line x1="50" y1="0" x2="50" y2="18"/><line x1="50" y1="82" x2="50" y2="100"/>
+        <line x1="0" y1="50" x2="18" y2="50"/><line x1="82" y1="50" x2="100" y2="50"/>
+        <line x1="15" y1="15" x2="27" y2="27"/><line x1="73" y1="73" x2="85" y2="85"/>
+        <line x1="85" y1="15" x2="73" y2="27"/><line x1="27" y1="73" x2="15" y2="85"/>
+      </g>
+    </svg>
+    <div class="card-slot" id="result-card"></div>
+  </div>
+  <div class="result-actions">
+    <button class="btn" id="btn-next">次の相手へ</button>
+    <button class="btn" id="btn-retry" hidden>はじめから挑む</button>
+  </div>
+</section>
+
+<!-- ===== game clear ===== -->
+<section class="screen" id="scr-clear" aria-label="ゲームクリア">
+  <p class="eyebrow">Five Straight Wins</p>
+  <div class="clear-word">GAME<br>CLEAR!</div>
+  <p class="clear-kanji">五連勝 — <b id="clear-font-name"></b>、見事なり</p>
+  <div class="result-card-wrap winning" id="clear-card-wrap" style="margin-top:6px">
+    <svg class="burst laurel" viewBox="0 0 100 100" aria-hidden="true">
+      <g stroke="#c8a44a" stroke-width=".8" opacity=".7">
+        <line x1="50" y1="0" x2="50" y2="20"/><line x1="50" y1="80" x2="50" y2="100"/>
+        <line x1="0" y1="50" x2="20" y2="50"/><line x1="80" y1="50" x2="100" y2="50"/>
+        <line x1="14" y1="14" x2="28" y2="28"/><line x1="72" y1="72" x2="86" y2="86"/>
+        <line x1="86" y1="14" x2="72" y2="28"/><line x1="28" y1="72" x2="14" y2="86"/>
+        <line x1="50" y1="4" x2="42" y2="22" opacity=".5"/><line x1="50" y1="4" x2="58" y2="22" opacity=".5"/>
+        <line x1="4" y1="50" x2="22" y2="42" opacity=".5"/><line x1="4" y1="50" x2="22" y2="58" opacity=".5"/>
+      </g>
+    </svg>
+    <div class="card-slot" id="clear-card"></div>
+  </div>
+  <div class="result-actions">
+    <button class="btn" id="btn-clear-restart">はじめから</button>
+  </div>
+</section>
+
+<footer>FONT BATTLER</footer>
+
+<script>
+// ====== 全和文フォント（Google Fonts / japaneseサブセット） ======
+// cat: mincho=明朝 / gothic=ゴシック / maru=丸ゴ / display=デザイン / hand=手書き
+const FONT_DEFS = [
+  ['Noto Sans JP','gothic'],
+  ['Noto Serif JP','mincho'],
+  ['M PLUS 1','gothic'],
+  ['M PLUS 2','gothic'],
+  ['M PLUS 1p','gothic'],
+  ['M PLUS Rounded 1c','maru'],
+  ['M PLUS 1 Code','gothic'],
+  ['Kosugi','gothic'],
+  ['Kosugi Maru','maru'],
+  ['Sawarabi Gothic','gothic'],
+  ['Sawarabi Mincho','mincho'],
+  ['Shippori Mincho','mincho'],
+  ['Shippori Mincho B1','mincho'],
+  ['Shippori Antique','display'],
+  ['Shippori Antique B1','display'],
+  ['Zen Kaku Gothic New','gothic'],
+  ['Zen Kaku Gothic Antique','gothic'],
+  ['Zen Maru Gothic','maru'],
+  ['Zen Old Mincho','mincho'],
+  ['Zen Antique','mincho'],
+  ['Zen Antique Soft','mincho'],
+  ['Zen Kurenaido','hand'],
+  ['Kiwi Maru','maru'],
+  ['Hina Mincho','mincho'],
+  ['Klee One','hand'],
+  ['Kaisei Decol','mincho'],
+  ['Kaisei Opti','mincho'],
+  ['Kaisei Tokumin','mincho'],
+  ['Kaisei HarunoUmi','mincho'],
+  ['Yomogi','hand'],
+  ['Hachi Maru Pop','hand'],
+  ['Potta One','display'],
+  ['Train One','display'],
+  ['DotGothic16','display'],
+  ['Reggae One','display'],
+  ['RocknRoll One','display'],
+  ['Stick','display'],
+  ['Yusei Magic','hand'],
+  ['Dela Gothic One','display'],
+  ['Yuji Syuku','hand'],
+  ['Yuji Boku','hand'],
+  ['Yuji Mai','hand'],
+  ['Murecho','gothic'],
+  ['Mochiy Pop One','display'],
+  ['Mochiy Pop P One','display'],
+  ['BIZ UDGothic','gothic'],
+  ['BIZ UDPGothic','gothic'],
+  ['BIZ UDMincho','mincho'],
+  ['BIZ UDPMincho','mincho'],
+  ['IBM Plex Sans JP','gothic'],
+  ['Rampart One','display'],
+  ['New Tegomin','mincho'],
+  ['Palette Mosaic','display'],
+  ['Rock 3D','display'],
+  ['Monomaniac One','display'],
+  ['Slackside One','hand'],
+  ['Tsukimi Rounded','maru'],
+  ['Cherry Bomb One','display'],
+  ['Darumadrop One','hand'],
+];
+
+const CATS = {
+  mincho:{label:'明朝', verb:'鋭いウロコで斬りつけた',
+          base:{hp:[140,175], atk:[32,40], def:[18,26], spd:[50,70]}},
+  gothic:{label:'ゴシック', verb:'均一なストロークで打ち込んだ',
+          base:{hp:[155,185], atk:[26,34], def:[24,32], spd:[55,75]}},
+  maru:  {label:'丸ゴ', verb:'丸い体当たりをくらわせた',
+          base:{hp:[175,205], atk:[22,30], def:[30,40], spd:[42,60]}},
+  display:{label:'デザイン', verb:'極太の一撃を見舞った',
+          base:{hp:[150,195], atk:[34,42], def:[20,30], spd:[34,54]}},
+  hand:  {label:'手書き', verb:'自由な筆致で翻弄した',
+          base:{hp:[125,155], atk:[26,34], def:[14,22], spd:[78,98]}},
+};
+const MAXSTAT = {hp:210, atk:42, def:40, spd:100};
+
+// 名前から決定的にステータス生成（毎回同じ強さ）
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function pick(seed,n,[lo,hi]){const r=(hash(seed+'#'+n)%1000)/1000;return Math.round(lo+(hi-lo)*r)}
+
+const FONTS = FONT_DEFS.map(([name,cat])=>({
+  id:name, name, cat,
+  css:`'${name}'`,
+  catLabel:CATS[cat].label,
+  verb:CATS[cat].verb,
+  hp: pick(name,'hp', CATS[cat].base.hp),
+  atk:pick(name,'atk',CATS[cat].base.atk),
+  def:pick(name,'def',CATS[cat].base.def),
+  spd:pick(name,'spd',CATS[cat].base.spd),
+}));
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function cardHTML(f, withHP){
+  const stat=(k,label,v)=>`
+    <div class="stat">
+      <span class="k">${label}</span>
+      <span class="bar"><i style="width:${Math.round(v/MAXSTAT[k]*100)}%"></i></span>
+      <span class="v">${v}</span>
+    </div>`;
+  return `
+    <span class="cat">${f.catLabel}</span>
+    <div class="ei" style="font-family:${f.css}, serif">永</div>
+    <div class="fname" title="${f.name}">${f.name}</div>
+    ${withHP ? `
+    <div class="hpwrap">
+      <div class="hpline"><span>HP</span><span class="hpnum">${f.hp} / ${f.hp}</span></div>
+      <div class="hpbar"><i style="width:100%"></i></div>
+    </div>`:``}
+    <div class="stats">
+      ${withHP ? '' : stat('hp','HP',f.hp)}
+      ${stat('atk','ATK',f.atk)}
+      ${stat('def','DEF',f.def)}
+      ${stat('spd','SPD',f.spd)}
+    </div>`;
+}
+
+// ---------- state ----------
+const ROUNDS=5, HAND_SIZE=10;
+let you=null, cpu=null, battling=false;
+let run=null; // {round, font, hand, opponents}
+let chosen=null;
+
+$('#title-count').textContent = `全 ${FONTS.length} 書体収録`;
+
+function statTotal(f){return f.hp+f.atk*3+f.def*3+f.spd}
+function newRun(){
+  const shuffled=[...FONTS].sort(()=>Math.random()-.5);
+  const hand=shuffled.slice(0,HAND_SIZE);
+  const opponents=shuffled.slice(HAND_SIZE,HAND_SIZE+ROUNDS)
+    .sort((a,b)=>statTotal(a)-statTotal(b)); // 後半ほど強い相手
+  run={round:1,font:null,hand,opponents};
+  chosen=null;
+}
+function wins(){return run?run.round-1:0}
+function renderStreak(sel){
+  const box=$(sel);
+  if(!box) return;
+  let marks='';
+  for(let i=0;i<ROUNDS;i++) marks+=`<span class="mark${i<wins()?' on':''}"></span>`;
+  box.innerHTML=`<span class="slabel">連勝</span><span class="marks">${marks}</span><span class="slabel">${wins()} / ${ROUNDS}</span>`;
+}
+
+// ---------- versus ----------
+function currentOpponent(){
+  const base=run.opponents[run.round-1];
+  return fighterState(base);
+}
+function showVersus(){
+  cpu=currentOpponent();
+  $('#vs-cpu-slot').innerHTML=`<div class="card">${cardHTML(cpu,false)}</div>`;
+
+  if(!run.font){
+    // 初戦：相手を見ながら手札から選ぶ
+    $('#vs-heading').textContent='対戦相手が現れた';
+    $('#vs-you-side').hidden=true;
+    $('#vs-mark').hidden=true;
+    $('#vs-pick').style.display='flex';
+    renderHand();
+  }else{
+    // 2戦目以降：相手のカードのみ表示し、間を置いて自動開戦
+    $('#vs-heading').textContent='次なる対戦相手が現れた';
+    $('#vs-you-side').hidden=true;
+    $('#vs-mark').hidden=true;
+    $('#vs-pick').style.display='none';
+    setTimeout(()=>{ if(!battling) startBattle(); }, 1800);
+  }
+  show('#scr-versus');
+}
+function renderHand(){
+  const hand=$('#hand');
+  hand.innerHTML='';
+  run.hand.forEach(f=>{
+    const b=document.createElement('button');
+    b.className='card';
+    b.setAttribute('aria-label',f.name+'を選ぶ');
+    b.innerHTML=cardHTML(f,false);
+    b.addEventListener('click',()=>showCheck(f));
+    hand.appendChild(b);
+  });
+}
+
+// ---------- check（字形→ステータスの対応） ----------
+const ANATOMY = {
+  mincho:{
+    hp:'ふところの広さ', atk:'起筆・ウロコの鋭さ', def:'横画の線の太さ', spd:'字面の重厚さ',
+    reading:'ウロコと打ち込みが攻撃力に変わる正統派。横画が細いぶん防御は薄く、一太刀の重さで勝負する。'
+  },
+  gothic:{
+    hp:'字面の大きさ', atk:'打ち込みの強さ', def:'画線の均一さ', spd:'骨格の素直さ',
+    reading:'均一なストロークがそのまま安定した防御になる。突出はないが穴もない、信頼のバランス型。'
+  },
+  maru:{
+    hp:'ふところと丸みの余白', atk:'角の鋭さ', def:'端部の丸み', spd:'線の柔らかさ',
+    reading:'丸い端部が衝撃を受け流し、広いふところが体力を支える。長期戦に持ち込むほど強い重装型。'
+  },
+  display:{
+    hp:'画線の密度', atk:'線の極太さ・装飾の圧', def:'字面の塊感', spd:'視覚的な重量',
+    reading:'極太の画線と装飾の圧がそのまま火力になる。重量ゆえに鈍足だが、当たれば大きい重火力型。'
+  },
+  hand:{
+    hp:'線の細さ', atk:'筆致の勢い', def:'字形の不揃いさ', spd:'運筆の軽快さ',
+    reading:'軽快な運筆が圧倒的な速度を生む。打たれ弱いが先手を取り続ければ負けない速攻型。'
+  },
+};
+const STATJP = {hp:'HP', atk:'ATK', def:'DEF', spd:'SPD'};
+
+function tierOf(k,v){
+  const r=v/MAXSTAT[k];
+  return r>=.72?['高い','']:r>=.45?['標準','mid']:['低め','low'];
+}
+async function showCheck(f){
+  chosen=f;
+  $('#check-card').innerHTML=`<div class="card">${cardHTML(f,false)}</div>`;
+
+  const rows=$('#check-rows'), judging=$('#check-judging');
+  rows.innerHTML='';
+  judging.textContent='判定中…';
+  const a=ANATOMY[f.cat];
+  $('#check-reading').textContent='';
+  show('#scr-check');
+
+  ['hp','atk','def','spd'].forEach((k,i)=>{
+    const v=f[k], [tw,tc]=tierOf(k,v);
+    const row=document.createElement('div');
+    row.className='arow';
+    row.style.animationDelay=(0.15+i*0.18)+'s';
+    row.innerHTML=`
+      <span class="item">${a[k]}</span>
+      <span class="map">→ <b>${STATJP[k]}</b></span>
+      <div class="meter">
+        <span class="bar"><i data-w="${Math.round(v/MAXSTAT[k]*100)}"></i></span>
+        <span class="tier ${tc}">${tw}</span>
+        <span class="v">${v}</span>
+      </div>`;
+    rows.appendChild(row);
+  });
+  await wait(250);
+  rows.querySelectorAll('.bar i').forEach((el,i)=>{
+    setTimeout(()=>{el.style.width=el.dataset.w+'%';}, i*180);
+  });
+  await wait(900);
+  judging.textContent=`${f.catLabel}系 — 判定完了`;
+  $('#check-reading').textContent=a.reading;
+}
+
+// ---------- battle ----------
+function fighterState(f){
+  return {...f, maxhp:f.hp, hp:f.hp};
+}
+function mountFighter(sel, st){
+  const slot=$(sel+' .card-slot');
+  slot.innerHTML=`<div class="card">${cardHTML(st,true)}</div>`;
+  st.el=$(sel);
+  st.hpEl=slot.querySelector('.hpbar');
+  st.hpFill=slot.querySelector('.hpbar i');
+  st.hpNum=slot.querySelector('.hpnum');
+}
+function log(msg){
+  const box=$('#log'), p=document.createElement('p');
+  p.innerHTML=msg; box.appendChild(p);
+  while(box.children.length>3) box.removeChild(box.firstChild);
+}
+function updateHP(st){
+  const pct=Math.max(0,st.hp/st.maxhp*100);
+  st.hpFill.style.width=pct+'%';
+  st.hpNum.textContent=Math.max(0,st.hp)+' / '+st.maxhp;
+  st.hpEl.classList.toggle('low',pct<=30);
+}
+
+async function attack(a,d){
+  a.el.classList.add(a===you?'atk-r':'atk-l');
+  await wait(160);
+  const slash=d.el.querySelector('.slash');
+  slash.classList.remove('show');void slash.offsetWidth;slash.classList.add('show');
+  d.el.classList.add('hit');
+
+  const variance=.85+Math.random()*.3;
+  const crit=Math.random()<.12;
+  const dmg=Math.max(4,Math.round((a.atk-d.def*.45)*1.9*variance*(crit?1.6:1)));
+  d.hp-=dmg;
+  updateHP(d);
+
+  const pop=d.el.querySelector('.dmg');
+  pop.textContent=dmg;
+  pop.classList.toggle('crit',crit);
+  pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');
+
+  log(`<b>${a.name}</b> の${a.verb}！ ${crit?'<b>会心の一撃！</b> ':''}<b>${dmg}</b> ダメージ`);
+
+  await wait(240);
+  a.el.classList.remove('atk-r','atk-l');
+  d.el.classList.remove('hit');
+}
+
+async function startBattle(){
+  if(battling) return;
+  battling=true;
+
+  if(!run.font) run.font=chosen; // 初戦でロック、以後変更不可
+  you=fighterState(run.font);
+  cpu=currentOpponent();
+
+  $('#cpu-name-tag').textContent=cpu.name;
+  mountFighter('#f-you',you);
+  mountFighter('#f-cpu',cpu);
+  $('#f-you').classList.remove('down');
+  $('#f-cpu').classList.remove('down');
+  $('#log').innerHTML='';
+  show('#scr-battle');
+
+  await wait(450);
+  log(`ROUND ${run.round} — <b>${you.name}</b> 対 <b>${cpu.name}</b>、勝負はじめ！`);
+  await wait(500);
+
+  let turn=1;
+  const order = you.spd===cpu.spd
+    ? (Math.random()<.5?[you,cpu]:[cpu,you])
+    : (you.spd>cpu.spd?[you,cpu]:[cpu,you]);
+
+  while(you.hp>0 && cpu.hp>0 && turn<=20){
+    $('#turnchip').textContent='TURN '+turn;
+    for(const a of order){
+      const d=a===you?cpu:you;
+      if(a.hp<=0) continue;
+      await attack(a,d);
+      if(d.hp<=0){d.el.classList.add('down');break;}
+      await wait(260);
+    }
+    turn++;
+    await wait(80);
+  }
+
+  await wait(550);
+  finish(you.hp>0 && cpu.hp<=0);
+}
+
+function finish(won){
+  const w=$('#result-word'),sub=$('#result-sub'),wrap=$('#result-card-wrap');
+  battling=false;
+  if(won){
+    if(run.round>=ROUNDS){ run.round=ROUNDS+1; gameClear(); return; }
+    run.round++;
+    w.textContent='WIN!';w.className='result-word win';
+    sub.textContent=`ROUND ${run.round-1} 勝利`;
+    wrap.classList.add('winning');
+    $('#result-card').innerHTML=`<div class="card">${cardHTML(you,false)}</div>`;
+    $('#btn-next').hidden=false;
+    $('#btn-retry').hidden=true;
+  }else{
+    w.textContent='LOSE';w.className='result-word lose';
+    sub.textContent=`ROUND ${run.round} で ${cpu.name} に敗北 — 挑戦は振り出しに`;
+    wrap.classList.remove('winning');
+    $('#result-card').innerHTML=`<div class="card" style="filter:grayscale(.6)">${cardHTML(you,false)}</div>`;
+    $('#btn-next').hidden=true;
+    $('#btn-retry').hidden=false;
+  }
+  renderStreak('#streak-result');
+  show('#scr-result');
+}
+
+function gameClear(){
+  $('#clear-font-name').textContent=you.name;
+  $('#clear-card').innerHTML=`<div class="card">${cardHTML(you,false)}</div>`;
+  show('#scr-clear');
+}
+
+// ---------- nav ----------
+$('#btn-start').addEventListener('click',()=>{newRun();showVersus();});
+$('#btn-back-select').addEventListener('click',()=>{showVersus();});
+$('#btn-fight').addEventListener('click',()=>{ if(chosen||run.font) startBattle(); });
+$('#btn-next').addEventListener('click',()=>{ showVersus(); });
+$('#btn-retry').addEventListener('click',()=>{ newRun(); showVersus(); });
+$('#btn-clear-restart').addEventListener('click',()=>{ newRun(); showVersus(); });
+</script>
+</body>
+</html>
