@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;800&display=block" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2ede2;
+  --ink:#2b2722;
+  --ink-soft:#6e675c;
+  --beni:#b3201f;
+  --gold:#c8a44a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  width:1200px;height:630px;overflow:hidden;
+  font-family:'Shippori Mincho B1',serif;
+  background:var(--paper);color:var(--ink);
+  position:relative;
+}
+/* washi grain */
+.grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply}
+/* faint giant watermark */
+.watermark{
+  position:absolute;right:-150px;bottom:-260px;
+  font-size:760px;line-height:1;font-weight:800;
+  color:#000;opacity:.04;user-select:none;
+}
+.enso{
+  position:absolute;left:-180px;top:50%;width:760px;height:760px;
+  transform:translateY(-50%);
+  border:10px solid #000;border-radius:50%;opacity:.05;
+}
+.frame{
+  position:absolute;inset:26px;
+  border:1.5px solid rgba(43,39,34,.22);
+}
+.frame::after{
+  content:"";position:absolute;inset:6px;
+  border:1px solid rgba(43,39,34,.12);
+}
+.wrap{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  gap:90px;padding:0 80px;
+}
+.mark{
+  position:relative;flex-shrink:0;
+  font-size:340px;line-height:1;font-weight:800;color:var(--ink);
+}
+.mark .ten{
+  position:absolute;top:40px;right:-16px;width:72px;height:72px;
+  background:var(--beni);border-radius:50% 46% 52% 48%;
+  transform:rotate(18deg);
+  box-shadow:0 6px 18px rgba(142,23,23,.3);
+}
+.text{display:flex;flex-direction:column;align-items:flex-start}
+.eyebrow{
+  letter-spacing:.46em;font-size:22px;color:var(--beni);
+  text-transform:uppercase;margin-bottom:26px;font-weight:600;
+}
+.name{
+  font-size:96px;letter-spacing:.1em;font-weight:800;line-height:1.15;
+  margin-bottom:30px;
+}
+.rule{width:110px;height:2px;background:var(--beni);margin-bottom:30px}
+.copy{
+  color:var(--ink-soft);letter-spacing:.16em;font-size:27px;line-height:2;
+}
+.copy b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<svg class="grain" width="1200" height="630"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0.55 0 0 0 0 0.52 0 0 0 0 0.46 0 0 0 0.05 0"/></filter><rect width="1200" height="630" filter="url(#n)"/></svg>
+<div class="enso"></div>
+<div class="watermark">永</div>
+<div class="frame"></div>
+<div class="wrap">
+  <div class="mark">永<span class="ten"></span></div>
+  <div class="text">
+    <p class="eyebrow">Typeface Battle</p>
+    <h1 class="name">Font Battler</h1>
+    <div class="rule"></div>
+    <p class="copy">君の知らないフォントの世界。<br>手札10枚から書体を選び、<b>五連戦</b>に挑め。</p>
+  </div>
+</div>
+</body>
+</html>
